@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Specific Heat Capacity Simulation</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* Custom styles for the visual representation */
+        .heater-element {
+            transition: all 0.5s ease;
+        }
+        .thermometer-stick {
+            transition: all 0.5s ease;
+        }
+        .mercury {
+            transition: height 0.2s linear;
+        }
+        input[type=range]:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans text-slate-800 min-h-screen">
+
+    <div class="flex flex-col gap-6 p-4 md:p-6 max-w-6xl mx-auto">
+        
+        <!-- Header -->
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+            <h1 class="text-2xl font-bold text-slate-900 flex items-center gap-3">
+                <i class="fa-solid fa-fire text-orange-500"></i>
+                Specific Heat Capacity Experiment
+            </h1>
+            <p class="text-slate-500 mt-2">
+                Adjust the power and duration, toggle errors, and observe how they affect the calculated value of \(c\).
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Left Column: Controls & Visuals -->
+            <div class="space-y-6">
+                
+                <!-- Controls -->
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-6">
+                    <h2 class="font-semibold text-lg flex items-center gap-2">
+                        <i class="fa-solid fa-bolt text-yellow-500"></i> Setup Controls
+                    </h2>
+
+                    <!-- Power Slider -->
+                    <div>
+                        <div class="flex justify-between mb-2">
+                            <label class="text-sm font-medium text-slate-700">Heater Power</label>
+                            <span id="powerDisplay" class="text-sm font-bold text-blue-600">50 W</span>
+                        </div>
+                        <input type="range" id="powerSlider" min="10" max="100" step="5" value="50" 
+                            class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                        <p class="text-xs text-slate-400 mt-1">Cannot change during run</p>
+                    </div>
+
+                    <!-- Duration Slider -->
+                    <div>
+                        <div class="flex justify-between mb-2">
+                            <label class="text-sm font-medium text-slate-700">Duration</label>
+                            <span id="durationDisplay" class="text-sm font-bold text-blue-600">600 s</span>
+                        </div>
+                        <input type="range" id="durationSlider" min="60" max="1200" step="60" value="600" 
+                            class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                    </div>
+
+                    <div class="h-px bg-slate-100 my-4"></div>
+
+                    <!-- Error Toggles -->
+                    <div class="space-y-3">
+                        <label class="flex items-center justify-between cursor-pointer group">
+                            <span class="text-sm text-slate-700">Add Insulation (Cotton Wool)</span>
+                            <input type="checkbox" id="checkInsulation" checked class="w-5 h-5 accent-emerald-500">
+                        </label>
+                        <label class="flex items-center justify-between cursor-pointer group">
+                            <span class="text-sm text-slate-700">Add Oil to Holes</span>
+                            <input type="checkbox" id="checkOil" checked class="w-5 h-5 accent-emerald-500">
+                        </label>
+                        <label class="flex items-center justify-between cursor-pointer group">
+                            <span class="text-sm text-slate-700">Heater Fully Inserted</span>
+                            <input type="checkbox" id="checkHeater" checked class="w-5 h-5 accent-emerald-500">
+                        </label>
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm text-slate-700">Thermometer Position</span>
+                            <button id="btnThermoPos" class="px-3 py-1 text-xs rounded-full border transition-colors bg-emerald-100 text-emerald-800 border-emerald-200">
+                                Correct
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Play Controls -->
+                    <div class="flex gap-2 mt-6">
+                        <button id="btnStart" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 px-3 rounded-lg flex items-center justify-center gap-2 font-medium transition-colors">
+                            <i class="fa-solid fa-play"></i> Start
+                        </button>
+                        
+                        <button id="btnStop" disabled class="bg-red-500 hover:bg-red-600 text-white py-2 px-3 rounded-lg flex items-center justify-center gap-2 font-medium transition-colors disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed">
+                            <i class="fa-solid fa-stop"></i> Stop
+                        </button>
+
+                        <button id="btnReset" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 py-2 px-3 rounded-lg flex items-center justify-center gap-2 transition-colors">
+                            <i class="fa-solid fa-rotate-left"></i> Reset
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Visual Representation -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex justify-center items-center min-h-[300px] relative overflow-hidden">
+                    <div class="relative">
+                        <!-- Insulation Box -->
+                        <div id="visualInsulation" class="absolute -inset-4 bg-slate-100 border-2 border-slate-300 rounded-lg opacity-80 z-0 flex items-end justify-center transition-opacity duration-300">
+                            <span class="text-[10px] text-slate-400 mb-1">Cotton Wool</span>
+                        </div>
+
+                        <!-- Metal Block -->
+                        <div class="w-48 h-32 bg-gradient-to-br from-slate-300 to-slate-400 border border-slate-500 rounded relative z-10 shadow-lg flex items-center justify-center">
+                            <span class="text-slate-600 font-bold opacity-50">1 kg Al</span>
+                            
+                            <!-- Heater Hole & Heater -->
+                            <div class="absolute top-0 left-10 w-8 h-24 bg-slate-800 rounded-b-lg overflow-hidden">
+                                <!-- Oil -->
+                                <div id="visualOilHeater" class="absolute bottom-0 w-full h-12 bg-yellow-400 opacity-50 transition-opacity duration-300"></div>
+                                <!-- Heater Element -->
+                                <div id="visualHeater" class="heater-element absolute w-6 left-1 bg-red-600 rounded-b top-2 h-20 opacity-60">
+                                    <div class="w-full h-full flex flex-col justify-end items-center pb-2">
+                                        <span id="visualPowerText" class="text-[8px] text-white font-mono rotate-90">50W</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Thermometer Hole & Thermometer -->
+                            <div class="absolute top-0 right-10 w-4 h-20 bg-slate-700 rounded-b-lg">
+                                <!-- Oil -->
+                                <div id="visualOilThermo" class="absolute bottom-0 w-full h-10 bg-yellow-400 opacity-50 transition-opacity duration-300"></div>
+                                <!-- Thermometer Stick -->
+                                <div id="visualThermo" class="thermometer-stick absolute w-2 bg-blue-200 rounded-full border border-blue-400 left-1 -top-10 h-32">
+                                    <div class="absolute bottom-0 w-3 h-3 -left-0.5 bg-red-500 rounded-full"></div>
+                                    <!-- Mercury Level -->
+                                    <div id="visualMercury" class="mercury absolute bottom-3 w-1 left-0.5 bg-red-500" style="height: 20%;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Data & Graph -->
+            <div class="lg:col-span-2 space-y-6">
+                
+                <!-- Live Data Cards -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                        <div class="flex items-center gap-2 text-slate-500 mb-1 text-sm">
+                            <i class="fa-regular fa-clock"></i> Time
+                        </div>
+                        <div class="text-2xl font-bold text-slate-800"><span id="valTime">0</span> <span class="text-sm font-normal text-slate-500">s</span></div>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                        <div class="flex items-center gap-2 text-slate-500 mb-1 text-sm">
+                            <i class="fa-solid fa-bolt"></i> Energy (E)
+                        </div>
+                        <div class="text-2xl font-bold text-slate-800"><span id="valEnergy">0</span> <span class="text-sm font-normal text-slate-500">J</span></div>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                        <div class="flex items-center gap-2 text-slate-500 mb-1 text-sm">
+                            <i class="fa-solid fa-temperature-half"></i> Temp (T)
+                        </div>
+                        <div class="text-2xl font-bold text-slate-800"><span id="valTemp">20.0</span> <span class="text-sm font-normal text-slate-500">°C</span></div>
+                    </div>
+                    <div id="cardSHC" class="p-4 rounded-xl shadow-sm border bg-white border-slate-200">
+                        <div class="flex items-center gap-2 text-slate-500 mb-1 text-sm">
+                            <i class="fa-solid fa-calculator"></i> Calc. SHC
+                        </div>
+                        <div class="text-2xl font-bold text-slate-300" id="valSHC">
+                            --- <span class="text-sm font-normal text-slate-500 ml-1">J/kg°C</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Graph -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 h-96 relative">
+                    <h3 class="text-sm font-semibold text-slate-500 mb-4 absolute top-4 left-6">Temperature vs Time</h3>
+                    <canvas id="tempChart"></canvas>
+                </div>
+
+                <!-- Analysis Box -->
+                <div id="analysisBox" class="hidden bg-slate-800 text-white p-5 rounded-xl">
+                    <div class="flex items-start gap-3">
+                        <i id="analysisIcon" class="fa-solid fa-triangle-exclamation mt-1 flex-shrink-0"></i>
+                        <div>
+                            <h4 class="font-bold text-lg mb-1">Results Analysis</h4>
+                            <p class="text-slate-300 text-sm mb-2">
+                                True Value: <strong>900 J/kg°C</strong> | Your Result: <strong id="analysisResult">---</strong>
+                            </p>
+                            <p class="text-sm" id="analysisText">
+                                <!-- Text injected by JS -->
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Configuration & State ---
+        const MASS = 1.0; // kg
+        const TRUE_SHC = 900; // J/kg°C (Aluminum)
+        const AMBIENT_TEMP = 20;
+        
+        let state = {
+            isRunning: false,
+            isFinished: false,
+            time: 0,
+            power: 50,
+            duration: 600,
+            blockTemp: 20,
+            thermometerReading: 20,
+            dataPoints: [],
+            intervalId: null,
+            settings: {
+                hasInsulation: true,
+                hasOil: true,
+                heaterInserted: true,
+                thermoTouching: false
+            }
+        };
+
+        // --- DOM Elements ---
+        const els = {
+            powerSlider: document.getElementById('powerSlider'),
+            powerDisplay: document.getElementById('powerDisplay'),
+            durationSlider: document.getElementById('durationSlider'),
+            durationDisplay: document.getElementById('durationDisplay'),
+            checkInsulation: document.getElementById('checkInsulation'),
+            checkOil: document.getElementById('checkOil'),
+            checkHeater: document.getElementById('checkHeater'),
+            btnThermoPos: document.getElementById('btnThermoPos'),
+            
+            btnStart: document.getElementById('btnStart'),
+            btnStop: document.getElementById('btnStop'),
+            btnReset: document.getElementById('btnReset'),
+            
+            // Visuals
+            visualInsulation: document.getElementById('visualInsulation'),
+            visualOilHeater: document.getElementById('visualOilHeater'),
+            visualOilThermo: document.getElementById('visualOilThermo'),
+            visualHeater: document.getElementById('visualHeater'),
+            visualThermo: document.getElementById('visualThermo'),
+            visualMercury: document.getElementById('visualMercury'),
+            visualPowerText: document.getElementById('visualPowerText'),
+
+            // Data
+            valTime: document.getElementById('valTime'),
+            valEnergy: document.getElementById('valEnergy'),
+            valTemp: document.getElementById('valTemp'),
+            valSHC: document.getElementById('valSHC'),
+            cardSHC: document.getElementById('cardSHC'),
+
+            // Analysis
+            analysisBox: document.getElementById('analysisBox'),
+            analysisIcon: document.getElementById('analysisIcon'),
+            analysisResult: document.getElementById('analysisResult'),
+            analysisText: document.getElementById('analysisText'),
+        };
+
+        // --- Chart Setup ---
+        const ctx = document.getElementById('tempChart').getContext('2d');
+        const chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [
+                    {
+                        label: 'Measured Temp (°C)',
+                        data: [],
+                        borderColor: '#ef4444',
+                        backgroundColor: '#ef4444',
+                        borderWidth: 3,
+                        pointRadius: 0,
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Ideal Temp (No Loss)',
+                        data: [],
+                        borderColor: '#94a3b8',
+                        borderWidth: 2,
+                        borderDash: [5, 5],
+                        pointRadius: 0,
+                        tension: 0.4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: false,
+                interaction: {
+                    mode: 'index',
+                    intersect: false,
+                },
+                scales: {
+                    x: {
+                        title: { display: true, text: 'Time (s)' },
+                        type: 'linear',
+                        min: 0,
+                        max: 600 // Initial max
+                    },
+                    y: {
+                        title: { display: true, text: 'Temperature (°C)' },
+                        min: 20
+                    }
+                }
+            }
+        });
+
+        // --- Event Listeners ---
+
+        els.powerSlider.addEventListener('input', (e) => {
+            state.power = parseInt(e.target.value);
+            els.powerDisplay.innerText = `${state.power} W`;
+            els.visualPowerText.innerText = `${state.power}W`;
+        });
+
+        els.durationSlider.addEventListener('input', (e) => {
+            state.duration = parseInt(e.target.value);
+            els.durationDisplay.innerText = `${state.duration} s`;
+            chart.options.scales.x.max = state.duration;
+            chart.update();
+        });
+
+        els.checkInsulation.addEventListener('change', (e) => {
+            state.settings.hasInsulation = e.target.checked;
+            updateVisuals();
+        });
+
+        els.checkOil.addEventListener('change', (e) => {
+            state.settings.hasOil = e.target.checked;
+            updateVisuals();
+        });
+
+        els.checkHeater.addEventListener('change', (e) => {
+            state.settings.heaterInserted = e.target.checked;
+            updateVisuals();
+        });
+
+        els.btnThermoPos.addEventListener('click', () => {
+            state.settings.thermoTouching = !state.settings.thermoTouching;
+            updateThermoButton();
+            updateVisuals();
+        });
+
+        els.btnStart.addEventListener('click', toggleSimulation);
+        els.btnStop.addEventListener('click', stopSimulation);
+        els.btnReset.addEventListener('click', resetSimulation);
+
+        // --- Logic ---
+
+        function updateThermoButton() {
+            if (state.settings.thermoTouching) {
+                els.btnThermoPos.textContent = "Touching Heater";
+                els.btnThermoPos.className = "px-3 py-1 text-xs rounded-full border transition-colors bg-red-100 text-red-800 border-red-200";
+            } else {
+                els.btnThermoPos.textContent = "Correct";
+                els.btnThermoPos.className = "px-3 py-1 text-xs rounded-full border transition-colors bg-emerald-100 text-emerald-800 border-emerald-200";
+            }
+        }
+
+        function updateVisuals() {
+            // Insulation
+            els.visualInsulation.style.opacity = state.settings.hasInsulation ? '0.8' : '0';
+            
+            // Oil
+            const oilOpacity = state.settings.hasOil ? '0.5' : '0';
+            els.visualOilHeater.style.opacity = oilOpacity;
+            els.visualOilThermo.style.opacity = oilOpacity;
+
+            // Heater Position
+            if (state.settings.heaterInserted) {
+                els.visualHeater.classList.remove('-top-10');
+                els.visualHeater.classList.add('top-2');
+            } else {
+                els.visualHeater.classList.remove('top-2');
+                els.visualHeater.classList.add('-top-10');
+            }
+
+            // Thermo Position
+            if (state.settings.thermoTouching) {
+                els.visualThermo.classList.remove('left-1', '-top-10', 'h-32');
+                els.visualThermo.classList.add('-left-20', 'top-4', 'h-24', 'rotate-12');
+            } else {
+                els.visualThermo.classList.remove('-left-20', 'top-4', 'h-24', 'rotate-12');
+                els.visualThermo.classList.add('left-1', '-top-10', 'h-32');
+            }
+
+            // Mercury Height (Visual scaling: 20C = 20%, 100C = 90%)
+            const percent = Math.min(((state.thermometerReading) / 100) * 100, 90);
+            els.visualMercury.style.height = `${percent}%`;
+
+            // Heater Animation
+            if (state.isRunning) {
+                els.visualHeater.classList.add('animate-pulse');
+            } else {
+                els.visualHeater.classList.remove('animate-pulse');
+            }
+        }
+
+        function toggleSimulation() {
+            if (state.isRunning || state.isFinished) {
+                return; 
+            }
+            
+            // Start
+            state.isRunning = true;
+            state.isFinished = false;
+            
+            els.btnStart.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Running...';
+            els.btnStart.disabled = true;
+            els.btnStop.disabled = false; // Enable stop button
+            
+            els.powerSlider.disabled = true;
+            els.durationSlider.disabled = true;
+            
+            updateVisuals(); // Start heater pulse
+
+            state.intervalId = setInterval(gameLoop, 100); // 100ms = 1 sim second
+        }
+
+        function stopSimulation() {
+            if (!state.isRunning) return;
+            finishSimulation();
+        }
+
+        function resetSimulation() {
+            clearInterval(state.intervalId);
+            state.isRunning = false;
+            state.isFinished = false;
+            state.time = 0;
+            state.blockTemp = AMBIENT_TEMP;
+            state.thermometerReading = AMBIENT_TEMP;
+            state.dataPoints = [];
+            
+            // Reset UI
+            els.btnStart.innerHTML = '<i class="fa-solid fa-play"></i> Start';
+            els.btnStart.disabled = false;
+            els.btnStart.classList.remove('bg-slate-100', 'text-slate-400', 'cursor-not-allowed');
+            els.btnStart.classList.add('bg-blue-600', 'text-white');
+            
+            els.btnStop.disabled = true; // Disable stop button
+
+            els.powerSlider.disabled = false;
+            els.durationSlider.disabled = false;
+
+            els.valTime.innerText = "0";
+            els.valEnergy.innerText = "0";
+            els.valTemp.innerText = "20.0";
+            
+            els.valSHC.innerHTML = '--- <span class="text-sm font-normal text-slate-500 ml-1">J/kg°C</span>';
+            els.valSHC.className = "text-2xl font-bold text-slate-300";
+            els.cardSHC.className = "p-4 rounded-xl shadow-sm border bg-white border-slate-200";
+            
+            els.analysisBox.classList.add('hidden');
+
+            // Reset Chart
+            chart.data.labels = [];
+            chart.data.datasets[0].data = [];
+            chart.data.datasets[1].data = [];
+            chart.update();
+
+            updateVisuals();
+        }
+
+        function gameLoop() {
+            if (state.time >= state.duration) {
+                finishSimulation();
+                return;
+            }
+
+            const dt = 1; // 1 second per step
+            const currentPower = state.power;
+
+            // 1. Efficiency Factors
+            let efficiency = 1.0;
+            if (!state.settings.heaterInserted) efficiency *= 0.6;
+            if (!state.settings.hasOil) efficiency *= 0.85;
+
+            const effectivePower = currentPower * efficiency;
+
+            // 2. Heat Loss (Newton's Law)
+            let k = 0.0005; // Good insulation
+            if (!state.settings.hasInsulation) k = 0.015; // Poor insulation
+
+            const heatInput = effectivePower * dt;
+            const tempDiff = state.blockTemp - AMBIENT_TEMP;
+            const heatLoss = k * tempDiff * MASS * TRUE_SHC * dt;
+
+            const netEnergy = heatInput - heatLoss;
+            const tempChange = netEnergy / (MASS * TRUE_SHC);
+
+            state.blockTemp += tempChange;
+
+            // 3. Thermometer Reading
+            let reading = state.blockTemp;
+            if (state.settings.thermoTouching) {
+                // Add offset proportional to power
+                reading += (currentPower / 10);
+            }
+
+            // Lag
+            const lag = 0.8;
+            state.thermometerReading = (reading * (1 - lag)) + (state.thermometerReading * lag);
+
+            // Update State
+            state.time += dt;
+
+            // Update UI Data
+            els.valTime.innerText = state.time;
+            els.valEnergy.innerText = (currentPower * state.time).toLocaleString();
+            els.valTemp.innerText = state.thermometerReading.toFixed(1);
+
+            // Update Chart
+            // Only update chart every 10 ticks (10 simulated seconds) to save performance, or every tick if short duration
+            if (state.time % 10 === 0 || state.time === 1) {
+                chart.data.labels.push(state.time);
+                chart.data.datasets[0].data.push(state.thermometerReading);
+                
+                // Ideal calc: T = T0 + (P*t)/(m*c)
+                const idealTemp = AMBIENT_TEMP + ((currentPower * state.time) / (MASS * TRUE_SHC));
+                chart.data.datasets[1].data.push(idealTemp);
+                
+                chart.update('none'); // 'none' mode for performance
+            }
+
+            // Calculate SHC live
+            if (state.time > 5) {
+                const deltaT = state.thermometerReading - AMBIENT_TEMP;
+                if (deltaT > 0) {
+                    const energy = currentPower * state.time;
+                    const calcSHC = energy / (MASS * deltaT);
+                    
+                    els.valSHC.innerHTML = `${Math.round(calcSHC)} <span class="text-sm font-normal text-slate-500 ml-1">J/kg°C</span>`;
+                    
+                    // Color coding
+                    const err = Math.abs((calcSHC - TRUE_SHC) / TRUE_SHC) * 100;
+                    if (err < 5) {
+                        els.valSHC.className = "text-2xl font-bold text-emerald-700";
+                        els.cardSHC.className = "p-4 rounded-xl shadow-sm border bg-emerald-50 border-emerald-200";
+                    } else {
+                        els.valSHC.className = "text-2xl font-bold text-red-700";
+                        els.cardSHC.className = "p-4 rounded-xl shadow-sm border bg-red-50 border-red-200";
+                    }
+                }
+            }
+
+            updateVisuals();
+        }
+
+        function finishSimulation() {
+            clearInterval(state.intervalId);
+            state.isRunning = false;
+            state.isFinished = true;
+            
+            els.btnStart.innerHTML = 'Finished';
+            els.btnStart.classList.remove('bg-blue-600', 'text-white');
+            els.btnStart.classList.add('bg-slate-100', 'text-slate-400', 'cursor-not-allowed');
+            
+            els.btnStop.disabled = true; // Disable stop button
+
+            updateVisuals(); // Stop pulse
+
+            // Show Analysis
+            const deltaT = state.thermometerReading - AMBIENT_TEMP;
+            
+            // Prevent division by zero if stopped immediately
+            if (deltaT <= 0.1) {
+                els.analysisBox.classList.remove('hidden');
+                els.analysisResult.innerText = "N/A";
+                els.analysisIcon.className = "fa-solid fa-triangle-exclamation mt-1 flex-shrink-0 text-yellow-400";
+                els.analysisText.innerText = "Simulation stopped too early to calculate a valid result.";
+                return;
+            }
+
+            const energy = state.power * state.time;
+            const result = energy / (MASS * deltaT);
+            const percentError = ((result - TRUE_SHC) / TRUE_SHC) * 100;
+
+            els.analysisBox.classList.remove('hidden');
+            els.analysisResult.innerText = `${Math.round(result)} J/kg°C`;
+
+            if (Math.abs(percentError) < 5) {
+                els.analysisIcon.className = "fa-solid fa-check-circle mt-1 flex-shrink-0 text-emerald-400";
+                els.analysisText.innerText = "Excellent! Your result is very close to the true value. The setup was efficient and errors were minimized.";
+            } else if (percentError > 0) {
+                els.analysisIcon.className = "fa-solid fa-triangle-exclamation mt-1 flex-shrink-0 text-yellow-400";
+                els.analysisText.innerText = `Your result is too HIGH (+${percentError.toFixed(1)}%). This usually means the temperature change measured was too small (heat loss to surroundings).`;
+            } else {
+                els.analysisIcon.className = "fa-solid fa-triangle-exclamation mt-1 flex-shrink-0 text-yellow-400";
+                els.analysisText.innerText = `Your result is too LOW (${percentError.toFixed(1)}%). This usually means the measured temperature change was artificially too high (thermometer touching heater).`;
+            }
+        }
+
+        // Initialize visuals
+        updateVisuals();
+        updateThermoButton();
+
+    </script>
+</body>
+</html>
